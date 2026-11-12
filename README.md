@@ -4,7 +4,8 @@
 
 Px100 is a full-stack application for a limited-edition sneaker drop. With only 100 pairs available, it explores how to deliver a clear purchase experience while ensuring concurrent requests never sell more stock than exists.
 
-> **Project status:** Planning and design. Implementation, CI/CD, and production deployment are upcoming.
+## Project status
+
 | Plan | Status |
 |---|---|
 | Planning and design | Upcoming |
