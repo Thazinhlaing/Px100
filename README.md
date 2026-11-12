@@ -4,16 +4,6 @@
 
 Px100 is a full-stack application for a limited-edition sneaker drop. With only 100 pairs available, it explores how to deliver a clear purchase experience while ensuring concurrent requests never sell more stock than exists.
 
-## Project status
-
-| Plan | Status |
-|---|---|
-| Planning and design | Upcoming |
-| Implementation | Upcoming |
-| Database | Upcoming |
-| CI/CD | Upcoming |
-| Production hosting | Upcoming |
-
 
 ## Project Goals
 
@@ -42,6 +32,16 @@ Every confirmed purchase consumes one pair. Once all 100 pairs are sold, subsequ
 | Production hosting | To be decided |
 
 Build tooling and dependency versions will be documented when implementation begins.
+
+## Project status
+
+| Plan | Status |
+|---|---|
+| Planning and design | Upcoming |
+| Implementation | Upcoming |
+| Database | Upcoming |
+| CI/CD | Upcoming |
+| Production hosting | Upcoming |
 
 ## Initial Scope
 
