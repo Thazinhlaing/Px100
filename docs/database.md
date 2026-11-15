@@ -304,58 +304,6 @@ docker exec px100-postgres-dev \
   -c "SELECT size_code, remaining FROM public.inventory ORDER BY size_code::numeric;"
 ```
 
-## 6. Flyway Migrations
-
-Migration files are stored in:
-
-```text
-px100/api/src/main/resources/db/
-```
-
-The backend configures Flyway to read `classpath:db`.
-
-Existing initial migration:
-
-```text
-V1__db_init.sql
-```
-
-Planned migration for the expanded size distribution:
-
-```text
-V2__sizes.sql
-```
-
-Migration filenames use an uppercase `V` and two underscores.
-
-Start the backend from `px100/api`:
-
-```bash
-./mvnw spring-boot:run -Dspring-boot.run.profiles=local
-```
-
-Flyway applies pending migrations during startup.
-
-Inspect migration history:
-
-```sql
-SELECT
-    installed_rank,
-    version,
-    description,
-    script,
-    installed_on,
-    success
-FROM public.flyway_schema_history
-ORDER BY installed_rank;
-```
-
-Do not edit an already applied migration. Add a new version for subsequent
-schema or seed-data changes.
-
-Do not run Flyway migration files manually through `psql`, because that
-would bypass Flyway's migration tracking.
-
 ## 7. Preventing Overselling
 
 The backend decrements stock with a conditional update:
