@@ -150,18 +150,7 @@ The repository sorts these values numerically.
 
 ## 3. Stock Distribution
 
-The original V1 migration contains:
-
-| UK size | Initial pairs |
-|---|---:|
-| 6 | 10 |
-| 7 | 20 |
-| 8 | 30 |
-| 9 | 25 |
-| 10 | 15 |
-| **Total** | **100** |
-
-The planned expanded distribution is:
+The stock distribution is:
 
 | UK size | Initial pairs |
 |---|---:|
