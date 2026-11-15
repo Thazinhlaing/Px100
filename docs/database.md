@@ -81,18 +81,6 @@ docker start px100-postgres-dev
 docker stop px100-postgres-dev
 ```
 
-View recent logs:
-
-```bash
-docker logs --tail 50 px100-postgres-dev
-```
-
-Check readiness:
-
-```bash
-docker exec px100-postgres-dev pg_isready -U px100_local -d px100
-```
-
 ## 2. Database Schema
 
 Px100 has three application tables:
