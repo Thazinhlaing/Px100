@@ -1,0 +1,75 @@
+import { useRef, useState } from 'react'
+import { ApiError, buyProduct } from '../services/productApi'
+import type { BuyRequest, BuyResponse } from '../types/product'
+
+type PurchaseState =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'success'; purchase: BuyResponse }
+  | { status: 'sold-out'; message: string }
+  | { status: 'error'; message: string; canRetry: boolean }
+
+interface PurchaseAttempt {
+  request: BuyRequest
+  key: string
+}
+
+export function usePurchase() {
+  const [state, setState] = useState<PurchaseState>({ status: 'idle' })
+  const pendingAttempt = useRef<PurchaseAttempt | null>(null)
+  const busy = useRef(false)
+
+  async function submit(attempt: PurchaseAttempt) {
+    if (busy.current) return
+
+    busy.current = true
+    setState({ status: 'loading' })
+
+    try {
+      const purchase = await buyProduct(attempt.request, attempt.key)
+
+      pendingAttempt.current = null
+      setState({ status: 'success', purchase })
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'SIZE_SOLD_OUT') {
+        pendingAttempt.current = null
+        setState({ status: 'sold-out', message: error.message })
+      } else if (error instanceof ApiError && error.status === 400) {
+        pendingAttempt.current = null
+        setState({
+          status: 'error',
+          message: error.message,
+          canRetry: false,
+        })
+      } else {
+        setState({
+          status: 'error',
+          message: 'Purchase not confirmed. Retry to check the same purchase.',
+          canRetry: true,
+        })
+      }
+    } finally {
+      busy.current = false
+    }
+  }
+
+  async function purchase(request: BuyRequest) {
+    if (busy.current || pendingAttempt.current) return
+
+    const attempt: PurchaseAttempt = {
+      request: { ...request },
+      key: crypto.randomUUID(),
+    }
+
+    pendingAttempt.current = attempt
+    await submit(attempt)
+  }
+
+  async function retry() {
+    if (pendingAttempt.current) {
+      await submit(pendingAttempt.current)
+    }
+  }
+
+  return { state, purchase, retry }
+}
