@@ -166,8 +166,6 @@ The stock distribution is:
 | 10 | 5 |
 | **Total** | **100** |
 
-The expanded distribution takes effect only after its migration is added
-and successfully applied. Query the database to confirm the current data.
 
 ## 4. Connect to PostgreSQL
 
