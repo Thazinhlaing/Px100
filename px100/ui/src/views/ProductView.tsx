@@ -18,30 +18,36 @@ export function ProductView() {
   async function handleBuy() {
     if (!inventory || !selectedSize) return
 
-    const confirmed = await purchase({
+    const result = await purchase({
       productId: inventory.productId,
       size: selectedSize,
       quantity: 1,
     })
 
-    if (confirmed) setSelectedSize(null)
-    await refresh()
+    if (result?.status === 'success') setSelectedSize(null)
+    if (result) await refresh()
   }
 
   async function handleRetry() {
-    const confirmed = await retry()
-    if (confirmed) setSelectedSize(null)
-    await refresh()
+    const result = await retry()
+    if (result?.status === 'success') setSelectedSize(null)
+    if (result) await refresh()
   }
 
   if (!inventory) {
     return (
       <main className="mx-auto max-w-5xl p-8">
         {loading ? (
-          <p role="status">Loading sneaker details…</p>
+          <div role="status" className="flex min-h-80 items-center justify-center">
+            <span
+              aria-hidden="true"
+              className="h-10 w-10 animate-spin rounded-full border-4 border-stone-200 border-t-stone-900 motion-reduce:animate-none"
+            />
+            <span className="sr-only">Loading sneaker details</span>
+          </div>
         ) : (
           <div role="alert">
-            <p>{error}</p>
+            <p className="text-red-700">{error}</p>
             <button
               type="button"
               onClick={() => void refresh()}
@@ -74,7 +80,7 @@ export function ProductView() {
           )}
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-4">
           <div>
             <p className="text-sm uppercase tracking-widest">
               Limited edition
@@ -90,9 +96,9 @@ export function ProductView() {
             </p>
 
             <div role="status" aria-atomic="true">
-              {confirmedPurchase && (
+              {state.status === 'success' && confirmedPurchase && (
                 <div className="rounded-lg border-l-4 border-green-700 bg-green-50 p-4 text-green-950">
-                  <p className="text-lg font-bold">Latest purchase confirmed</p>
+                  <p className="font-semibold">Purchase confirmed</p>
                   <p className="mt-2 text-sm font-medium">
                     UK {confirmedPurchase.size} · Purchase reference
                   </p>
@@ -101,12 +107,20 @@ export function ProductView() {
                   </p>
                 </div>
               )}
+
+              {state.status === 'sold-out' && (
+                <p className="text-amber-800">{state.message}</p>
+              )}
+
+              {state.status === 'error' && (
+                <p role="alert" className="text-red-700">{state.message}</p>
+              )}
             </div>
           </div>
 
-          {error && (
+          {error && state.status !== 'error' && !purchasing && (
             <div role="alert">
-              <p>{error}</p>
+              <p className="text-red-700">{error}</p>
               <button
                 type="button"
                 disabled={loading}
@@ -127,47 +141,34 @@ export function ProductView() {
 
           <button
             type="button"
-            onClick={() => void handleBuy()}
+            onClick={() => void (unresolved ? handleRetry() : handleBuy())}
             disabled={
               loading ||
-              Boolean(error) ||
               purchasing ||
-              unresolved ||
-              soldOut ||
-              !selectedStock ||
-              selectedStock.remaining === 0
+              (!unresolved && (
+                Boolean(error) ||
+                soldOut ||
+                !selectedStock ||
+                selectedStock.remaining === 0
+              ))
             }
-            className="w-full rounded-lg bg-stone-900 px-6 py-4 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            aria-busy={purchasing}
+            className="flex w-full items-center justify-center gap-3 rounded-lg bg-stone-900 px-6 py-4 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
+            {purchasing && (
+              <span
+                aria-hidden="true"
+                className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-white/30 border-t-white motion-reduce:animate-none"
+              />
+            )}
             {purchasing
               ? 'Processing purchase…'
-              : soldOut
-                ? 'Sold out'
-                : 'Buy Now'}
+              : unresolved
+                ? 'Retry purchase'
+                : soldOut
+                  ? 'Sold out'
+                  : 'Buy Now'}
           </button>
-
-          <div aria-live="polite" aria-atomic="true">
-            {purchasing && <p>Please wait while we confirm your purchase.</p>}
-
-            {state.status === 'sold-out' && (
-              <p className="text-amber-800">{state.message}</p>
-            )}
-
-            {state.status === 'error' && (
-              <div>
-                <p className="text-red-700">{state.message}</p>
-                {state.canRetry && (
-                  <button
-                    type="button"
-                    onClick={() => void handleRetry()}
-                    className="mt-3 underline"
-                  >
-                    Retry same purchase
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
 
           <p className="text-sm text-stone-500">
             Demo purchase only. No payment will be collected.
