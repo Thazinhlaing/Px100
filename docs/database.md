@@ -81,18 +81,6 @@ docker start px100-postgres-dev
 docker stop px100-postgres-dev
 ```
 
-View recent logs:
-
-```bash
-docker logs --tail 50 px100-postgres-dev
-```
-
-Check readiness:
-
-```bash
-docker exec px100-postgres-dev pg_isready -U px100_local -d px100
-```
-
 ## 2. Database Schema
 
 Px100 has three application tables:
@@ -162,18 +150,7 @@ The repository sorts these values numerically.
 
 ## 3. Stock Distribution
 
-The original V1 migration contains:
-
-| UK size | Initial pairs |
-|---|---:|
-| 6 | 10 |
-| 7 | 20 |
-| 8 | 30 |
-| 9 | 25 |
-| 10 | 15 |
-| **Total** | **100** |
-
-The planned expanded distribution is:
+The stock distribution is:
 
 | UK size | Initial pairs |
 |---|---:|
@@ -189,8 +166,6 @@ The planned expanded distribution is:
 | 10 | 5 |
 | **Total** | **100** |
 
-The expanded distribution takes effect only after its migration is added
-and successfully applied. Query the database to confirm the current data.
 
 ## 4. Connect to PostgreSQL
 
@@ -329,58 +304,6 @@ docker exec px100-postgres-dev \
   -c "SELECT size_code, remaining FROM public.inventory ORDER BY size_code::numeric;"
 ```
 
-## 6. Flyway Migrations
-
-Migration files are stored in:
-
-```text
-px100/api/src/main/resources/db/
-```
-
-The backend configures Flyway to read `classpath:db`.
-
-Existing initial migration:
-
-```text
-V1__db_init.sql
-```
-
-Planned migration for the expanded size distribution:
-
-```text
-V2__sizes.sql
-```
-
-Migration filenames use an uppercase `V` and two underscores.
-
-Start the backend from `px100/api`:
-
-```bash
-./mvnw spring-boot:run -Dspring-boot.run.profiles=local
-```
-
-Flyway applies pending migrations during startup.
-
-Inspect migration history:
-
-```sql
-SELECT
-    installed_rank,
-    version,
-    description,
-    script,
-    installed_on,
-    success
-FROM public.flyway_schema_history
-ORDER BY installed_rank;
-```
-
-Do not edit an already applied migration. Add a new version for subsequent
-schema or seed-data changes.
-
-Do not run Flyway migration files manually through `psql`, because that
-would bypass Flyway's migration tracking.
-
 ## 7. Preventing Overselling
 
 The backend decrements stock with a conditional update:
@@ -403,45 +326,3 @@ If either operation fails, the transaction rolls back.
 The idempotency key lets the backend return the recorded outcome when a
 client retries the same purchase.
 
-## 8. Troubleshooting
-
-### Container does not appear in `docker ps`
-
-Check stopped containers:
-
-```bash
-docker ps -a
-```
-
-Then start it:
-
-```bash
-docker start px100-postgres-dev
-```
-
-### Cannot connect to the Docker daemon
-
-Start Docker Desktop and check:
-
-```bash
-docker info
-```
-
-### No application tables appear
-
-Confirm the connection and tables:
-
-```sql
-\conninfo
-\dt public.*
-```
-
-Then check:
-
-- The backend uses the `local` profile.
-- Its JDBC URL points to this database.
-- Migration files are in the configured directory.
-- Backend startup logs show successful Flyway migration.
-
-If only `flyway_schema_history` exists, inspect its rows to see whether
-the application migrations have actually run.
