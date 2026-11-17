@@ -1,3 +1,4 @@
+import { v4 as uuidv4 } from 'uuid'
 import { useRef, useState } from 'react'
 import { ApiError, buyProduct } from '../services/productApi'
 import type { BuyRequest, BuyResponse } from '../types/product'
@@ -66,7 +67,7 @@ export function usePurchase() {
 
     const attempt: PurchaseAttempt = {
       request: { ...request },
-      key: crypto.randomUUID(),
+      key: uuidv4(),
     }
 
     pendingAttempt.current = attempt
