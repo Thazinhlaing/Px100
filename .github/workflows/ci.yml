@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API build and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: px100/api
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: px100_ci
+          POSTGRES_USER: px100_ci
+          POSTGRES_PASSWORD: ci_only_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U px100_ci -d px100_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      PX100_TEST_DB_URL: jdbc:postgresql://localhost:5432/px100_ci
+      PX100_TEST_DB_USER: px100_ci
+      PX100_TEST_DB_PASSWORD: ci_only_password
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: px100/api/pom.xml
+
+      - name: Build and test API
+        run: ./mvnw -B -ntp verify
+
+  ui:
+    name: UI checks and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: px100/ui
+
+    env:
+      VITE_API_BASE_URL: /api/v1
+      API_PROXY_TARGET: http://localhost:8081
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: px100/ui/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint UI
+        run: npm run lint
+
+      - name: Test UI
+        run: npm test
+
+      - name: Build UI
+        run: npm run build
