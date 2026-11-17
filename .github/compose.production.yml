@@ -1,0 +1,93 @@
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: px100
+      POSTGRES_USER: ${PX100_PROD_DB_USER:?Set database username}
+      POSTGRES_PASSWORD: ${PX100_PROD_DB_PASSWORD:?Set database password}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - database
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d px100"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  blue-api:
+    image: ${BLUE_API_IMAGE:?Set Blue API image}
+    profiles: ["blue"]
+    restart: unless-stopped
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: "8080"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/px100
+      SPRING_DATASOURCE_USERNAME: ${PX100_PROD_DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${PX100_PROD_DB_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      blue:
+        aliases:
+          - px100-api
+      database: {}
+
+  blue-ui:
+    image: ${BLUE_UI_IMAGE:?Set Blue UI image}
+    profiles: ["blue"]
+    restart: unless-stopped
+    depends_on:
+      - blue-api
+    networks:
+      - blue
+
+  green-api:
+    image: ${GREEN_API_IMAGE:?Set Green API image}
+    profiles: ["green"]
+    restart: unless-stopped
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: "8080"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/px100
+      SPRING_DATASOURCE_USERNAME: ${PX100_PROD_DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${PX100_PROD_DB_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      green:
+        aliases:
+          - px100-api
+      database: {}
+
+  green-ui:
+    image: ${GREEN_UI_IMAGE:?Set Green UI image}
+    profiles: ["green"]
+    restart: unless-stopped
+    depends_on:
+      - green-api
+    networks:
+      - green
+
+  gateway:
+    image: nginxinc/nginx-unprivileged:stable-alpine
+    restart: unless-stopped
+    ports:
+      - "80:8080"
+    volumes:
+      - ./nginx.production.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - blue
+      - green
+
+volumes:
+  postgres-data:
+
+networks:
+  blue:
+  green:
+  database:
+    internal: true
