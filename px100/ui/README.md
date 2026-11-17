@@ -30,3 +30,17 @@ If you are developing a production application, we recommend enabling type-aware
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+
+
+## Purchase scope and limitations
+
+Each request buys one pair. Guests can make another purchase by selecting a
+size again. The latest confirmation stays visible while choosing a size; a
+later successful purchase replaces it. There is no browser purchase history.
+
+While the page stays open, retrying an uncertain purchase reuses its original
+idempotency key and request body. Refreshing loses the pending key and the
+visible confirmation, although committed purchases remain in PostgreSQL.
+After an uncertain result, refreshing and buying again can create a separate
+purchase. Persisting the pending request and adding purchase recovery are
+possible enhancements. Guests are not limited to one pair per person.

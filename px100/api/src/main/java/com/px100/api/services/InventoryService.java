@@ -17,19 +17,14 @@ public class InventoryService {
     private final ProductRepository productRepository;
     private final InventoryRepository inventoryRepository;
 
-    public InventoryService(
-            ProductRepository productRepository,
-            InventoryRepository inventoryRepository
-    ) {
+    public InventoryService(ProductRepository productRepository, InventoryRepository inventoryRepository) {
         this.productRepository = productRepository;
         this.inventoryRepository = inventoryRepository;
     }
 
-    @Transactional(
-            readOnly = true,
-            isolation = Isolation.REPEATABLE_READ
-    )
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public InventoryResponse getInventory() {
+
         var product = productRepository.findById(PRODUCT_ID)
                 .orElseThrow(() -> new InventoryException(
                         "The configured product is missing."

@@ -18,7 +18,10 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.util.UUID;
 /*
-The transaction ties together claiming the key, decrementing stock, and recording the outcome. Any failure before commit rolls everything back. A repeated key with the same payload returns its original outcome without decrementing again.
+The transaction ties together claiming the key,
+decrementing stock, and recording the outcome.
+Any failure before commit rolls everything back.
+A repeated key with the same payload returns its original outcome without decrementing again.
 
 JsonMapper is supplied by Spring Boot 4’s Jackson integration; no configuration class is needed.
 *
@@ -120,11 +123,7 @@ public class PurchaseService {
         if (idempotencyKey == null
                 || request == null
                 || request.productId() == null
-                || request.productId().isBlank()
-                || request.productId().length() > 100
                 || request.size() == null
-                || request.size().isBlank()
-                || request.size().length() > 20
                 || request.quantity() == null
                 || request.quantity() != 1) {
             throw new PurchaseException(

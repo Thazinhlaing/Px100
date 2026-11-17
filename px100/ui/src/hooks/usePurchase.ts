@@ -16,6 +16,7 @@ interface PurchaseAttempt {
 
 export function usePurchase() {
   const [state, setState] = useState<PurchaseState>({ status: 'idle' })
+  const [confirmedPurchase, setConfirmedPurchase] = useState<BuyResponse | null>(null)
   const pendingAttempt = useRef<PurchaseAttempt | null>(null)
   const busy = useRef(false)
 
@@ -29,7 +30,9 @@ export function usePurchase() {
       const purchase = await buyProduct(attempt.request, attempt.key)
 
       pendingAttempt.current = null
+      setConfirmedPurchase(purchase)
       setState({ status: 'success', purchase })
+      return purchase
     } catch (error) {
       if (error instanceof ApiError && error.code === 'SIZE_SOLD_OUT') {
         pendingAttempt.current = null
@@ -62,14 +65,14 @@ export function usePurchase() {
     }
 
     pendingAttempt.current = attempt
-    await submit(attempt)
+    return submit(attempt)
   }
 
   async function retry() {
     if (pendingAttempt.current) {
-      await submit(pendingAttempt.current)
+      return submit(pendingAttempt.current)
     }
   }
 
-  return { state, purchase, retry }
+  return { state, confirmedPurchase, purchase, retry }
 }

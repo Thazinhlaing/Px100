@@ -112,8 +112,8 @@ VALUES (
     'px100-sneaker',
     'Px100 Limited Edition',
     'Limited-edition sneaker drop. Simulated purchases only.',
-    'Phantom Black',
-    NULL,
+    'Phantom Pink',
+    '/images/px100-sneaker.webp',
     'UK'
 );
 
@@ -125,11 +125,16 @@ INSERT INTO inventory (
     remaining
 )
 VALUES
-    ('px100-sneaker', '6',  10, 10),
-    ('px100-sneaker', '7',  20, 20),
-    ('px100-sneaker', '8',  30, 30),
-    ('px100-sneaker', '9',  25, 25),
-    ('px100-sneaker', '10', 15, 15);
+    ('px100-sneaker', '5',    5,  5),
+    ('px100-sneaker', '5.5',  5,  5),
+    ('px100-sneaker', '6',   10, 10),
+    ('px100-sneaker', '6.5', 10, 10),
+    ('px100-sneaker', '7',   15, 15),
+    ('px100-sneaker', '7.5', 15, 15),
+    ('px100-sneaker', '8',   15, 15),
+    ('px100-sneaker', '8.5', 10, 10),
+    ('px100-sneaker', '9',   10, 10),
+    ('px100-sneaker', '10',   5,  5);
 
 -- Verify the seed contains exactly 100 pairs
 DO $$

@@ -6,10 +6,9 @@ import { usePurchase } from '../hooks/usePurchase'
 export function ProductView() {
   const [selectedSize, setSelectedSize] = useState<string | null>(null)
   const { inventory, loading, error, refresh } = useInventory()
-  const { state, purchase, retry } = usePurchase()
+  const { state, confirmedPurchase, purchase, retry } = usePurchase()
 
   const purchasing = state.status === 'loading'
-  const purchased = state.status === 'success'
   const unresolved = state.status === 'error' && state.canRetry
   const soldOut = inventory?.remaining === 0
   const selectedStock = inventory?.sizes.find(
@@ -19,17 +18,19 @@ export function ProductView() {
   async function handleBuy() {
     if (!inventory || !selectedSize) return
 
-    await purchase({
+    const confirmed = await purchase({
       productId: inventory.productId,
       size: selectedSize,
       quantity: 1,
     })
 
+    if (confirmed) setSelectedSize(null)
     await refresh()
   }
 
   async function handleRetry() {
-    await retry()
+    const confirmed = await retry()
+    if (confirmed) setSelectedSize(null)
     await refresh()
   }
 
@@ -56,11 +57,11 @@ export function ProductView() {
 
   return (
     <main className="min-h-screen bg-stone-50 text-stone-900">
-      <header className="mx-auto max-w-5xl px-6 py-8">
+      <header className="mx-auto max-w-5xl px-6 py-8 text-center">
         <span className="text-2xl font-bold">PX100</span>
       </header>
 
-      <section className="mx-auto grid max-w-5xl gap-10 px-6 py-8 md:grid-cols-2">
+      <section className="mx-auto grid max-w-5xl items-start gap-8 px-6 py-6 md:grid-cols-2">
         <div className="flex min-h-80 items-center justify-center rounded-2xl bg-stone-200">
           {inventory.imageUrl ? (
             <img
@@ -83,9 +84,25 @@ export function ProductView() {
             <p className="mt-2 text-sm">Colorway: {inventory.colorway}</p>
           </div>
 
-          <p className="font-semibold">
-            {soldOut ? 'Sold out' : `${inventory.remaining} pairs remaining`}
-          </p>
+          <div className="space-y-3">
+            <p className="text-2xl font-bold text-red-700">
+              {soldOut ? 'Sold out' : `${inventory.remaining} pairs remaining`}
+            </p>
+
+            <div role="status" aria-atomic="true">
+              {confirmedPurchase && (
+                <div className="rounded-lg border-l-4 border-green-700 bg-green-50 p-4 text-green-950">
+                  <p className="text-lg font-bold">Latest purchase confirmed</p>
+                  <p className="mt-2 text-sm font-medium">
+                    UK {confirmedPurchase.size} · Purchase reference
+                  </p>
+                  <p className="mt-1 break-all font-mono text-sm select-all">
+                    {confirmedPurchase.purchaseId}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
 
           {error && (
             <div role="alert">
@@ -105,7 +122,7 @@ export function ProductView() {
             sizes={inventory.sizes}
             selectedSize={selectedSize}
             onSelect={setSelectedSize}
-            disabled={loading || purchasing || purchased || unresolved}
+            disabled={loading || purchasing || unresolved}
           />
 
           <button
@@ -115,7 +132,6 @@ export function ProductView() {
               loading ||
               Boolean(error) ||
               purchasing ||
-              purchased ||
               unresolved ||
               soldOut ||
               !selectedStock ||
@@ -125,26 +141,13 @@ export function ProductView() {
           >
             {purchasing
               ? 'Processing purchase…'
-              : purchased
-                ? 'Purchase confirmed'
-                : soldOut
-                  ? 'Sold out'
-                  : 'Buy Now'}
+              : soldOut
+                ? 'Sold out'
+                : 'Buy Now'}
           </button>
 
           <div aria-live="polite" aria-atomic="true">
             {purchasing && <p>Please wait while we confirm your purchase.</p>}
-
-            {state.status === 'success' && (
-              <div>
-                <p className="font-semibold text-green-800">
-                  Your pair is confirmed!
-                </p>
-                <p className="mt-2 break-all text-sm">
-                  Reference: {state.purchase.purchaseId}
-                </p>
-              </div>
-            )}
 
             {state.status === 'sold-out' && (
               <p className="text-amber-800">{state.message}</p>

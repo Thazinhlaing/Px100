@@ -20,6 +20,7 @@ public class SecurityConfig {
             HttpSecurity http,
             Environment environment,
             @Value("${api.base-path}") String apiBasePath
+
     ) throws Exception {
         var paths = PathPatternRequestMatcher.withDefaults();
         var inventory = paths.matcher(
@@ -32,16 +33,13 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .requestCache(AbstractHttpConfigurer::disable)
+
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(csrf -> csrf.ignoringRequestMatchers(buy))
                 .authorizeHttpRequests(auth -> {
                     auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                            .requestMatchers(inventory, buy).permitAll()
-                            .requestMatchers(HttpMethod.GET,
-                                    "/actuator/health",
-                                    "/actuator/health/liveness",
-                                    "/actuator/health/readiness").permitAll();
+                            .requestMatchers(inventory, buy).permitAll();
 
                     if (environment.matchesProfiles("local")) {
                         auth.requestMatchers(HttpMethod.GET,
