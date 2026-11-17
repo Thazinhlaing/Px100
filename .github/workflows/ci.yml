@@ -12,11 +12,16 @@ on:
 permissions:
   contents: read
 
+
 jobs:
   api:
     name: API build and tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+
+    permissions:
+      contents: read
+      id-token: write
 
     defaults:
       run:
@@ -45,6 +50,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Set up Java 17
         uses: actions/setup-java@v6
@@ -56,6 +63,19 @@ jobs:
 
       - name: Build and test API
         run: ./mvnw -B -ntp verify
+
+      - name: Authenticate to SonarQube Cloud
+        id: sonar-auth
+        uses: SonarSource/sonarqube-auth-action@v1
+
+      - name: Analyze API and UI
+        uses: SonarSource/sonarqube-scan-action@v8
+        with:
+          projectBaseDir: .
+          args: >
+            -Dproject.settings=.github/sonar-project.properties
+            -Dsonar.organization=${{ steps.sonar-auth.outputs.organization }}
+            -Dsonar.projectKey=${{ steps.sonar-auth.outputs.project-key }}
 
   ui:
     name: UI checks and build
