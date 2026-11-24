@@ -122,5 +122,5 @@ These checks describe intended behavior. Record actual test evidence during impl
 
 - [Requirements](requirements.md)
 - [User personas](user-personas.md)
-- [System design](design.md) — next review: align the data model, API, and transaction strategy with size-specific inventory and this recovery flow.
+- [System design](system-design.md) — next review: align the data model, API, and transaction strategy with size-specific inventory and this recovery flow.
 - [Testing strategy](testing.md) — update its cases when its review is reached.

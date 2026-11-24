@@ -33,4 +33,4 @@ Use one AWS account initially, with independent staging and production resources
 
 Replace proposed commands with verified ones after execution, record versions and deployment endpoints, link test evidence to commits, and keep the README aligned. Design documentation alone does not establish completion.
 
-Related: [Requirements](requirements.md), [System design](design.md), [Test plan](test.md), [Setup](setup.md), [Deployment](deployment.md).
+Related: [Requirements](requirements.md), [System design](system-design.md), [Test plan](test.md), [Setup](setup.md), [Deployment](deployment.md).

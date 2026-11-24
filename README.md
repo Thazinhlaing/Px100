@@ -113,7 +113,7 @@ A waiting room with controlled admission is a proposed approach for a much large
 
 | Document | Contents |
 |---|---|
-| [System Design](docs/design.md) | Architecture, concurrency strategy, API contracts, data model, scalability, and technical decisions. |
+| [System Design](docs/system-design.md) | Architecture, concurrency strategy, API contracts, data model, scalability, and technical decisions. |
 | [Setup](docs/setup.md) | Prerequisites, environment configuration, and local run instructions. |
 | [User Personas](docs/user-personas.md) | Intended users, their goals, needs, and frustrations. |
 | [User Experience](docs/user-experience.md) | Purchase journeys, interface states, accessibility, and error recovery. |

@@ -128,7 +128,7 @@ Validate these hypotheses during UX review and browser testing. Record observati
 
 - [Requirements](requirements.md)
 - [User experience](user-experience.md) — next review step; must align with size-specific purchases.
-- [System design](design.md) — technical purchase and recovery mechanisms.
+- [System design](system-design.md) — technical purchase and recovery mechanisms.
 # Px100 — User personas
 
 Status: Draft for review. These personas are hypotheses derived from the project requirements, not findings from interviews or analytics.
@@ -259,4 +259,4 @@ Validate these hypotheses during UX review and browser testing. Record observati
 
 - [Requirements](requirements.md)
 - [User experience](user-experience.md) — next review step; must align with size-specific purchases.
-- [System design](design.md) — technical purchase and recovery mechanisms.
+- [System design](system-design.md) — technical purchase and recovery mechanisms.

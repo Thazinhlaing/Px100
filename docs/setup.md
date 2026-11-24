@@ -13,7 +13,6 @@ git clone https://github.com/Thazinhlaing/Px100.git
 cd Px100
 ```
 
-You need GitHub access if the repository is private.
 
 ## 2. Configure the API
 

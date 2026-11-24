@@ -8,7 +8,7 @@ Prove that guests can buy one pair of a selected size with clear feedback, while
 
 Scope: one sneaker in one fixed colorway, 100 initial pairs divided by size, simulated purchases, and guest access. There is no payment integration, login, shipping, or color selector to test in this release.
 
-Related: [Requirements](requirements.md), [System design](design.md), and [User experience](user-experience.md).
+Related: [Requirements](requirements.md), [System design](system-design.md), and [User experience](user-experience.md).
 
 ## 2. Testing approach
 
