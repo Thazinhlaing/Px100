@@ -1,105 +1,113 @@
 # Px100
 
-**100 pairs. Rule No overselling.**
+**100 pairs. No overselling.**
 
-Px100 is a full-stack application for a limited-edition sneaker drop. With only 100 pairs available, it explores how to deliver a clear purchase experience while ensuring concurrent requests never sell more stock than exists.
-- Inventory : 100 times
-- Simulated Traffic : multiple users trying to buy at the exact same moment.
-- Rule: no overselling  
+Px100 is a full-stack application for a limited-edition sneaker drop. It provides a single product page and protects inventory when multiple guests attempt to buy at the same time.
+
+- **Initial inventory:** 100 pairs across ten UK sizes.
+- **Purchase:** One pair per request, with no payment collected.
+- **Core rule:** Stock must never fall below zero.
 
 ## Objectives
 
-- Build a complete vertical slice across frontend, backend, and database.
-- Prevent overselling when multiple users purchase simultaneously.
-- Give users clear feedback during loading, success, sold-out, and error states.
-- Verify inventory integrity through concurrency testing especially System Architecture handling data integrity/race condition.
-- Establish CI/CD and deploy the application to production.
+- Build a complete application across frontend, backend, and database.
+- Prevent overselling under concurrent purchase requests.
+- Provide clear loading, success, sold-out, and error feedback.
+- Check stock consistency and race conditions through concurrency tests.
+- Use CI/CD tooling and deploy the application on AWS.
 
 ## The Scenario
 
 A limited-edition sneaker launches with **100 pairs available**. Multiple users may click **Buy Now** at the same moment.
 
-Every confirmed purchase consumes one pair. Once all 100 pairs are sold, subsequent purchase attempts must receive a clear sold-out response.
+Each new successful purchase consumes one pair in the selected size and returns a purchase reference. A size may sell out while other sizes remain available. Once all stock is sold, new purchase attempts receive a sold-out response.
 
-**Core rule:** Inventory must never fall below zero.
+Purchases are simulated and open to guests. One pair per request does not mean one pair per person: a guest can make separate purchases.
 
-## Planned Technology Stack
+## Technology Stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | React + TypeScript |
-| Backend | Java + Spring Boot |
-| Database | PostgreSQL |
-| CI/CD | GitHub Actions |
-| Production hosting | AWS |
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| Backend | Java 17, Spring Boot, Spring Security |
+| Database access | Spring JDBC (`JdbcClient`) |
+| Database and migrations | PostgreSQL 17, Flyway |
+| Testing | JUnit with PostgreSQL, Vitest |
+| CI and code analysis | GitHub Actions, SonarQube Cloud |
+| Containers | Docker, Docker Compose, Nginx |
+| Hosting and image registry | AWS EC2, Amazon ECR |
 
-Build tooling and dependency versions will be documented when implementation begins.
+## Project Status
 
-## Project status
-
-| Plan | Status |
+| Area | Status |
 |---|---|
-| Planning and design | Upcoming |
-| Implementation | Upcoming |
-| Database | Upcoming |
-| CI/CD | Upcoming |
-| Production hosting | Upcoming |
+| Frontend and API | Core functionality implemented |
+| Database | Schema, stock constraints, and initial data implemented |
+| Automated tests | Backend integration/concurrency and frontend purchase-hook tests implemented |
+| CI | GitHub Actions checks and Docker builds configured |
+| Image release | Manual GitHub Actions workflow publishes images to ECR |
+| Production deployment | Manually deployed on EC2; Nginx blue-green switching exercised |
+
+The current deployment uses HTTP. HTTPS and further operational improvements remain follow-up work.
 
 ## Frontend
 
-### A Single Product Page
+### Single Product Page
 
-A single sneaker product page displaying:
-
-- Product name with available size and details.
-- Items remaining.
+- Product name, image, description, and available sizes.
+- Total pairs remaining and sold-out sizes.
 - A **Buy Now** button.
-- Purchase confirmation with a reference id.
-- Clear feedback for unavailable stock and request failures.
+- Purchase confirmation with the selected size and reference ID.
+- Clear feedback for loading, unavailable stock, and request failures.
 
-### UX Experience
+### User Experience
 
-| State | Expected behavior |
+| State | Behavior |
 |---|---|
-| Loading inventory | Show a loading indicator while fetching availability. |
-| Ready | Display remaining stock and allow a purchase attempt. |
-| Purchasing | Disable repeated clicks and show progress. |
-| Success | Display a confirmed purchase and its reference id. |
-| Sold out | Display a sold-out message and disable purchasing. |
-| Error or uncertain outcome | Network failure or server error. |
+| Loading inventory | Show a spinner while fetching availability. |
+| Ready | Allow an available size to be selected before enabling Buy Now. |
+| Purchasing | Disable repeated submissions and show progress. |
+| Success | Display the purchase reference, clear the selection, and refresh inventory. |
+| Selected size sold out | Explain the result, refresh inventory, and allow another available size. |
+| All sizes sold out | Display Sold out and disable new purchases. |
+| Inventory error | Show an error and an option to retry loading inventory. |
+| Uncertain purchase outcome | Keep the original key and request; use the main button to retry the same attempt. |
 
+Displayed stock is the latest fetched snapshot, not a reservation. Pending attempts and confirmations are held in memory and are lost if the page is refreshed.
 
-### Backend REST API
+## Backend REST API
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| `GET` | `/inventory` | Return the current inventory. |
-| `POST` | `/buy` | Decrement stock by 1. return success or failure. |
+| `GET` | `/api/v1/inventory` | Return product details and remaining stock by size. |
+| `POST` | `/api/v1/buy` | Attempt to buy one pair and return a confirmation or error. |
 
--- Data Store : Postgres
--- Constraint : handle concurrency. If 10 requests come in when only 1 item remains, only 1 request should succeed.
+The API prefix is configured using `api.base-path=/api/v1`.
 
-## Planned Architecture
+Purchases require an `Idempotency-Key` UUID header and a JSON body containing `productId`, `size`, and `quantity: 1`. Repeating the same key and payload returns the recorded result without consuming another pair. Reusing the key with a different payload returns a conflict.
+
+## Architecture
 
 ```mermaid
 flowchart LR
     User[User] --> Client[React + TypeScript]
-    Client -->|HTTPS REST API| Server[Spring Boot]
+    Client -->|HTTP REST API| Server[Spring Boot]
     Server -->|Database transaction| Database[(PostgreSQL)]
 ```
 
+The backend is one application with controller, service, and repository layers. Controllers handle HTTP requests, services coordinate business logic and transactions, and repositories execute parameterised SQL.
+
 ### Inventory Integrity
 
-The planned purchase strategy uses a conditional database update within a transaction. Inventory is decremented only when stock remains, and the purchase record is created within the same transaction.
+The purchase service uses a conditional database update that decrements stock only when `remaining > 0`. PostgreSQL coordinates concurrent updates to the same size row. If ten requests compete for one remaining pair, only one can consume it.
 
-This makes PostgreSQL responsible for coordinating concurrent inventory updates, including requests from multiple backend instances.
+Claiming the idempotency key, updating stock, and recording the outcome happen within the same transaction. A failure before commit rolls back these changes together. Database constraints also prevent negative stock.
 
-The design will also include idempotency keys so retrying the same purchase attempt does not consume additional stock.
+The unique idempotency key prevents duplicate processing of the same attempt. It protects retries; the conditional stock update protects inventory when different attempts compete.
 
 ### Scaling Direction
 
-For a theoretical spike of one million users, the proposed architectural addition is a waiting room with controlled admission. It would regulate access to the purchase flow while the database continues to enforce inventory integrity.
-
+A waiting room with controlled admission is a proposed approach for a much larger traffic spike. It would limit requests entering the purchase flow while PostgreSQL continues to enforce stock integrity. This is a future design option, not an implemented feature or a claim of million-user capacity.
 
 ## Documentation
 
