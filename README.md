@@ -3,14 +3,16 @@
 **100 pairs. Rule No overselling.**
 
 Px100 is a full-stack application for a limited-edition sneaker drop. With only 100 pairs available, it explores how to deliver a clear purchase experience while ensuring concurrent requests never sell more stock than exists.
+- Inventory : 100 times
+- Simulated Traffic : multiple users trying to buy at the exact same moment.
+- Rule: no overselling  
 
-
-## Project Goals
+## Objectives
 
 - Build a complete vertical slice across frontend, backend, and database.
 - Prevent overselling when multiple users purchase simultaneously.
 - Give users clear feedback during loading, success, sold-out, and error states.
-- Verify inventory integrity through concurrency testing especially System Architecture handling data integrity/race condition
+- Verify inventory integrity through concurrency testing especially System Architecture handling data integrity/race condition.
 - Establish CI/CD and deploy the application to production.
 
 ## The Scenario
@@ -25,11 +27,11 @@ Every confirmed purchase consumes one pair. Once all 100 pairs are sold, subsequ
 
 | Layer | Technology |
 |---|---|
-| Frontend | React and TypeScript |
-| Backend | Java and Spring Boot |
+| Frontend | React + TypeScript |
+| Backend | Java + Spring Boot |
 | Database | PostgreSQL |
 | CI/CD | GitHub Actions |
-| Production hosting | To be decided |
+| Production hosting | AWS |
 
 Build tooling and dependency versions will be documented when implementation begins.
 
@@ -43,39 +45,39 @@ Build tooling and dependency versions will be documented when implementation beg
 | CI/CD | Upcoming |
 | Production hosting | Upcoming |
 
-## Initial Scope
+## Frontend
 
-### Product Page
+### A Single Product Page
 
 A single sneaker product page displaying:
 
-- Product name and details.
+- Product name with available size and details.
 - Items remaining.
 - A **Buy Now** button.
-- Purchase confirmation with a reference.
+- Purchase confirmation with a reference id.
 - Clear feedback for unavailable stock and request failures.
 
-### Purchase Experience
+### UX Experience
 
 | State | Expected behavior |
 |---|---|
 | Loading inventory | Show a loading indicator while fetching availability. |
 | Ready | Display remaining stock and allow a purchase attempt. |
 | Purchasing | Disable repeated clicks and show progress. |
-| Success | Display a confirmed purchase and its reference. |
+| Success | Display a confirmed purchase and its reference id. |
 | Sold out | Display a sold-out message and disable purchasing. |
-| Error or uncertain outcome | Explain the issue and provide a safe recovery path. |
+| Error or uncertain outcome | Network failure or server error. |
 
-The displayed stock represents the latest fetched availability. A purchase is confirmed only after the backend successfully commits it.
 
-### REST API
+### Backend REST API
 
 | Method | Endpoint | Purpose |
 |---|---|---|
 | `GET` | `/inventory` | Return the current inventory. |
-| `POST` | `/buy` | Attempt to purchase one pair. |
+| `POST` | `/buy` | Decrement stock by 1. return success or failure. |
 
-Detailed request formats, response formats, and status codes will be defined in the architecture document.
+-- Data Store : Postgres
+-- Constraint : handle concurrency. If 10 requests come in when only 1 item remains, only 1 request should succeed.
 
 ## Planned Architecture
 
@@ -98,7 +100,6 @@ The design will also include idempotency keys so retrying the same purchase atte
 
 For a theoretical spike of one million users, the proposed architectural addition is a waiting room with controlled admission. It would regulate access to the purchase flow while the database continues to enforce inventory integrity.
 
-Detailed tradeoffs and failure handling will be documented before implementation.
 
 ## Documentation
 
