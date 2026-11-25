@@ -25,20 +25,7 @@ public class PurchaseController {
         this.purchaseService = purchaseService;
     }
 
-    @PostMapping(
-            value = "/buy",
-            consumes = MediaType.APPLICATION_JSON_VALUE,
-            produces = MediaType.APPLICATION_JSON_VALUE
-    )
-    @Operation(
-            summary = "Simulate purchasing one pair",
-            description = "Use a new UUID for each purchase intent. "
-                    + "Reuse the same key and request body when retrying."
-    )
-    @ApiResponse(responseCode = "201", description = "Purchase confirmed or replayed")
-    @ApiResponse(responseCode = "400", description = "Invalid request")
-    @ApiResponse(responseCode = "409", description = "Size sold out or key conflict")
-    @ApiResponse(responseCode = "503", description = "Temporarily unavailable")
+    @PostMapping("/buy")
     public ResponseEntity<String> buy(
             @RequestHeader("Idempotency-Key") String key,
             @Valid @RequestBody BuyRequest request

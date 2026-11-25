@@ -9,6 +9,7 @@ CREATE TABLE product (
 );
 
 -- Stock for each product and size
+-- 
 CREATE TABLE inventory (
     product_id VARCHAR(100) NOT NULL,
     size_code VARCHAR(20) NOT NULL,
@@ -32,6 +33,7 @@ CREATE TABLE inventory (
 );
 
 -- Purchase attempts and their recorded outcomes
+-- TIMESSTAMPTZ : timestamp with time-zone handling
 CREATE TABLE purchase_attempt (
     idempotency_key UUID PRIMARY KEY,
     product_id VARCHAR(100) NOT NULL,
