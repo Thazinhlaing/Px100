@@ -22,7 +22,7 @@ public class InventoryService {
         this.inventoryRepository = inventoryRepository;
     }
 
-    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    @Transactional(readOnly = true)
     public InventoryResponse getInventory() {
 
         var product = productRepository.findById(PRODUCT_ID)

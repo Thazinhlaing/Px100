@@ -22,19 +22,6 @@ public class InventoryController {
     }
 
     @GetMapping("/inventory")
-    @Operation(
-            summary = "Get sneaker inventory",
-            description = "Returns product details and stock by size. "
-                    + "Availability does not reserve a pair."
-    )
-    @ApiResponse(
-            responseCode = "200",
-            description = "Inventory retrieved successfully"
-    )
-    @ApiResponse(
-            responseCode = "503",
-            description = "Inventory is temporarily unavailable"
-    )
     public ResponseEntity<InventoryResponse> getInventory() {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())

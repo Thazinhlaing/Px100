@@ -10,7 +10,7 @@ export function ProductView() {
 
   const purchasing = state.status === 'loading'
   const unresolved = state.status === 'error' && state.canRetry
-  const soldOut = inventory?.remaining === 0
+  const soldOut = inventory?.remaining === 0 // inventory might be null
   const selectedStock = inventory?.sizes.find(
     ({ size }) => size === selectedSize,
   )

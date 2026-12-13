@@ -1,49 +1,40 @@
 # Px100
 
-**100 pairs. Rule No overselling.**
-
 Px100 is a full-stack application for a limited-edition sneaker drop. With only 100 pairs available, it explores how to deliver a clear purchase experience while ensuring concurrent requests never sell more stock than exists.
-
 
 ## Project Goals
 
 - Build a complete vertical slice across frontend, backend, and database.
 - Prevent overselling when multiple users purchase simultaneously.
 - Give users clear feedback during loading, success, sold-out, and error states.
-- Verify inventory integrity through concurrency testing especially System Architecture handling data integrity/race condition
-- Establish CI/CD and deploy the application to production.
+- Verify stock consistency and race-condition handling through concurrency tests.
+- Establish CI/CD and deploy the application on AWS.
+
 
 ## The Scenario
 
 A limited-edition sneaker launches with **100 pairs available**. Multiple users may click **Buy Now** at the same moment.
 
-Every confirmed purchase consumes one pair. Once all 100 pairs are sold, subsequent purchase attempts must receive a clear sold-out response.
+Each new successful purchase consumes one pair in the selected size and returns a purchase reference. A size may sell out while other sizes remain available. Once all stock is sold, new purchase attempts receive a sold-out response.
 
-**Core rule:** Inventory must never fall below zero.
+- **Initial inventory:** 100 pairs across ten UK sizes.
+- **Purchase:** One pair per request, with no payment collected. One pair per request does not mean one pair per person: a guest can make separate purchases.
+- **Core rule:** Inventory must never fall below zero. No overselling.
 
-## Planned Technology Stack
+
+## Technology Stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | React and TypeScript |
-| Backend | Java and Spring Boot |
-| Database | PostgreSQL |
-| CI/CD | GitHub Actions |
-| Production hosting | To be decided |
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| Backend | Java, Spring Boot, Spring Security |
+| Database and migrations | PostgreSQL 17, Flyway |
+| Testing | JUnit |
+| CI and code analysis | GitHub Actions, SonarQube Cloud |
+| Containers | Docker, Docker Compose, Nginx |
+| Production Hosting | AWS EC2, Amazon ECR |
 
-Build tooling and dependency versions will be documented when implementation begins.
-
-## Project status
-
-| Plan | Status |
-|---|---|
-| Planning and design | Upcoming |
-| Implementation | Upcoming |
-| Database | Upcoming |
-| CI/CD | Upcoming |
-| Production hosting | Upcoming |
-
-## Initial Scope
+## Frontend
 
 ### Product Page
 
@@ -68,71 +59,52 @@ A single sneaker product page displaying:
 
 The displayed stock represents the latest fetched availability. A purchase is confirmed only after the backend successfully commits it.
 
-### REST API
+
+## Backend REST API
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| `GET` | `/inventory` | Return the current inventory. |
-| `POST` | `/buy` | Attempt to purchase one pair. |
+| `GET` | `/api/v1/inventory` | Return product details and remaining stock by size. |
+| `POST` | `/api/v1/buy` | Attempt to buy one pair and return a confirmation or error. |
 
-Detailed request formats, response formats, and status codes will be defined in the architecture document.
+The API prefix is configured using `api.base-path=/api/v1`.
 
-## Planned Architecture
+Purchases require an `Idempotency-Key` UUID header and a JSON body containing `productId`, `size`, and `quantity: 1`. Repeating the same key and payload returns the recorded result without consuming another pair. Reusing the key with a different payload returns a conflict.
+
+## Architecture
+
+1.Architecture Diagram: A simple flowchart or diagram showing how the client, server, and  data store interact. 
+2.​Concurrency Strategy: Explain how your backend ensures that two users clicking "Buy" at the exact same millisecond does not result in Inventory: -1. 
+3.​Scalability: (Theoretical) If traffic spiked to 1 million users, what one specific change would you make to your architecture to handle the load?
 
 ```mermaid
 flowchart LR
     User[User] --> Client[React + TypeScript]
-    Client -->|HTTPS REST API| Server[Spring Boot]
+    Client -->|HTTP REST API| Server[Spring Boot]
     Server -->|Database transaction| Database[(PostgreSQL)]
 ```
 
+The backend is one application with controller, service, and repository layers. Controllers handle HTTP requests, services coordinate business logic and transactions, and repositories execute parameterised SQL.
+
 ### Inventory Integrity
 
-The planned purchase strategy uses a conditional database update within a transaction. Inventory is decremented only when stock remains, and the purchase record is created within the same transaction.
+The purchase service uses a conditional database update that decrements stock only when `remaining > 0`. PostgreSQL coordinates concurrent updates to the same size row. If ten requests compete for one remaining pair, only one can consume it.
 
-This makes PostgreSQL responsible for coordinating concurrent inventory updates, including requests from multiple backend instances.
+Claiming the idempotency key, updating stock, and recording the outcome happen within the same transaction. A failure before commit rolls back these changes together. Database constraints also prevent negative stock.
 
-The design will also include idempotency keys so retrying the same purchase attempt does not consume additional stock.
+The unique idempotency key prevents duplicate processing of the same attempt. It protects retries; the conditional stock update protects inventory when different attempts compete.
 
 ### Scaling Direction
 
-For a theoretical spike of one million users, the proposed architectural addition is a waiting room with controlled admission. It would regulate access to the purchase flow while the database continues to enforce inventory integrity.
-
-Detailed tradeoffs and failure handling will be documented before implementation.
+A waiting room with controlled admission is a proposed approach for a much larger traffic spike. It would limit requests entering the purchase flow while PostgreSQL continues to enforce stock integrity. This is a future design option, not an implemented feature or a claim of million-user capacity.
 
 ## Documentation
 
 | Document | Contents |
 |---|---|
-| [System Design](docs/design.md) | Architecture, concurrency strategy, API contracts, data model, scalability, and technical decisions. |
 | [Setup](docs/setup.md) | Prerequisites, environment configuration, and local run instructions. |
-| [User Personas](docs/user-personas.md) | Intended users, their goals, needs, and frustrations. |
+| [System Design](docs/system-design.md) | Architecture, concurrency strategy, API contracts, data model, scalability, and technical decisions. |
 | [User Experience](docs/user-experience.md) | Purchase journeys, interface states, accessibility, and error recovery. |
+| [deployment.md](docs/deployment.md) | GitHub Actions, ECR image releases, EC2 deployment and Nginx blue-green switching. |
 
-These documents will be added during the planning stage.
 
-## Validation Plan
-
-The application will be checked against the following scenarios:
-
-- With 100 pairs available, concurrent purchase attempts produce no more than 100 confirmed purchases.
-- With one pair remaining, 10 concurrent purchase attempts produce exactly one successful purchase.
-- Inventory never becomes negative.
-- Retrying the same purchase attempt does not create duplicate purchases.
-- A failed transaction leaves inventory and purchase records consistent.
-- The frontend communicates slow responses, sold-out results, and failures clearly.
-
-## Running Locally
-
-The application has not been implemented yet. Verified backend and frontend run commands will be added to [the setup guide](docs/setup.md) when the projects are initialized.
-
-## CI/CD and Deployment
-
-The planned delivery workflow includes:
-
-1. Automated frontend and backend checks on pull requests.
-2. Build verification and concurrency tests.
-3. Production configuration and secret management.
-4. Deployment health checks, monitoring, and a documented rollback process.
-
-Hosting and deployment details will be selected during system design.

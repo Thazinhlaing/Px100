@@ -13,8 +13,4 @@ public record InventoryResponse(
         int initialQuantity,
         int remaining,
         List<SizeStock> sizes
-) {
-    public InventoryResponse {
-        sizes = List.copyOf(sizes);
-    }
-}
+) {}
