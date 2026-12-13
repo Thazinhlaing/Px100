@@ -4,6 +4,14 @@
 
 Install **Git**, **JDK 17**, and **Node.js 24 with npm**. For the database, choose **Docker** or **PostgreSQL 17 installed locally**. Maven is included through the Maven Wrapper.
 
+Check that Java 17 and Node.js 24 are active:
+
+```bash
+java -version
+node --version
+npm --version
+```
+
 Commands below use Bash/zsh. On Windows, use Git Bash and replace `./mvnw` with `./mvnw.cmd`.
 
 ## 1. Clone the project
@@ -13,7 +21,6 @@ git clone https://github.com/Thazinhlaing/Px100.git
 cd Px100
 ```
 
-
 ## 2. Configure the API
 
 ```bash
@@ -21,7 +28,7 @@ cd px100/api
 [ -f .env ] || cp .env.example .env
 ```
 
-Open `.env` and replace `POSTGRES_PASSWORD` with your local password. Keep the other example values and leave values unquoted. Do not commit the password.
+Set `POSTGRES_PASSWORD` in `.env`. For a new Docker database, choose a password; Docker creates the user with it. For an existing database, use its user's current password. Keep the other example values unchanged and unquoted. Do not commit `.env`.
 
 ## 3. Set up PostgreSQL
 
@@ -94,15 +101,28 @@ Open a second terminal at the repository root:
 ```bash
 cd px100/ui
 [ -f .env ] || cp .env.example .env
-npm ci
-npm run dev
 ```
 
-Use these UI `.env` values:
+Check the UI `.env` values:
 
 ```dotenv
 VITE_API_BASE_URL=/api/v1
 API_PROXY_TARGET=http://localhost:8081
+```
+
+If you use nvm, select Node.js 24 in this terminal first:
+
+```bash
+nvm use 24
+```
+
+If that version is not installed, run `nvm install 24` once. You can skip these nvm commands if Node.js 24 is already active.
+
+Install dependencies and start the UI:
+
+```bash
+npm ci
+npm run dev
 ```
 
 Open **http://localhost:5173**, or the URL Vite prints. Select a size and click **Buy Now** to make a simulated purchase. Each successful purchase consumes one local pair; restarting does not reset stock.
@@ -125,6 +145,26 @@ npm test
 npm run build
 ```
 
+## Troubleshooting
+
+- **Connection refused:** check that PostgreSQL is running.
+- **Password authentication failed:** match `.env` to the database user's actual password. Editing `.env` does not change an existing database password.
+- **Port 5432 already in use:** check for another PostgreSQL service or container. Use one database option at a time.
+- **`styleText` error:** check `node --version` in the UI terminal and switch to Node.js 24.
+
+### Flyway checksum mismatch
+
+This can happen when an existing database applied an older version of `V1__db_init.sql`. A fresh database does not have this mismatch.
+
+For a local Docker database, stop the API and run the following **only if you can discard the test data**. It deletes all local Px100 tables and purchases.
+
+```bash
+docker exec px100-postgres-dev psql -U px100_local -d px100 \
+  -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+```
+
+Restart the API to recreate the tables and initial 100 pairs. Keep applied migrations unchanged; use a new migration for later schema changes.
+
 ## Stop
 
 Press **Ctrl+C** in the API and UI terminals. If you used Docker, also run:
@@ -132,4 +172,3 @@ Press **Ctrl+C** in the API and UI terminals. If you used Docker, also run:
 ```bash
 docker stop px100-postgres-dev
 ```
-

@@ -146,3 +146,55 @@ The stock invariant, without restocking or external data edits, is:
 remaining stock + distinct successful purchases = initial stock
 ```
 
+## 6. Frontend Purchase Flow
+
+The browser loads inventory through `useInventory` and submits purchases through `usePurchase`.
+
+- Each new purchase gets a UUID idempotency key. A synchronous guard blocks duplicate submissions.
+- An uncertain outcome keeps the original key and payload for retry and blocks new purchases.
+- Success or a sold-out result refreshes inventory. Success also clears the selected size.
+
+Pending attempts and confirmations exist only in memory. Refreshing loses them; buying again after an uncertain result can create a separate purchase.
+
+## 7. Deployment Design
+
+The deployment configuration targets one EC2 instance running Docker Compose:
+
+- An Nginx gateway routes traffic to the active blue or green UI.
+- Each UI serves React files and proxies API requests to its matching backend.
+- Both API versions share one PostgreSQL container with a persistent Docker volume.
+
+The manual GitHub Actions release workflow publishes API and UI images to ECR. Deploying them to EC2 and switching Nginx traffic are manual steps. Switching application versions does not undo database changes or purchases.
+
+Configuration: [Docker Compose](../.github/compose.production.yml), [gateway](../.github/nginx.production.conf) and [release workflow](../.github/workflows/release.yml).
+
+## 8. Security
+
+Spring Security permits guest `GET /api/v1/inventory` and `POST /api/v1/buy` requests. It does not store authentication in HTTP sessions, and the buy endpoint is excluded from CSRF checks.
+
+Swagger is enabled only under the `local` profile. Other routes are denied apart from error dispatches. Authentication, HTTPS and rate limiting remain future improvements.
+
+## 9. Technology Decisions
+
+| Choice | Reason |
+|---|---|
+| PostgreSQL | Transactions, row locking and constraints protect shared stock and purchase records. |
+| Spring JDBC (`JdbcClient`) | Direct SQL keeps the conditional stock update and key claim explicit. |
+| Flyway | Versioned migrations create the schema and track changes. New schema changes use new migrations. |
+
+## 10. Scalability
+
+A proposed improvement for a large traffic spike is a waiting room with controlled admission, limiting how many buyers reach the purchase API at once. PostgreSQL would continue to enforce stock integrity.
+
+This is not implemented, and million-user capacity has not been demonstrated. The single EC2 host is also a single point of failure.
+
+## 11. Verification
+
+| Implemented test | Expected result |
+|---|---|
+| Ten attempts competing for the last pair | One success and nine sold-out responses. |
+| 350 attempts across all sizes, using 16 workers | 100 successes, 250 sold-out responses and no negative stock. |
+| Same key and payload submitted again | Original purchase returned without another decrement. |
+| Frontend purchase hook | New purchases get new keys; uncertain retries reuse the original key and payload. |
+
+Backend tests use an isolated PostgreSQL schema. The concurrency tests call the service directly; they do not measure deployed HTTP capacity.

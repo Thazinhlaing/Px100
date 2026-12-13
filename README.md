@@ -1,20 +1,15 @@
 # Px100
 
-**100 pairs. No overselling.**
+Px100 is a full-stack application for a limited-edition sneaker drop. With only 100 pairs available, it explores how to deliver a clear purchase experience while ensuring concurrent requests never sell more stock than exists.
 
-Px100 is a full-stack application for a limited-edition sneaker drop. It provides a single product page and protects inventory when multiple guests attempt to buy at the same time.
+## Project Goals
 
-- **Initial inventory:** 100 pairs across ten UK sizes.
-- **Purchase:** One pair per request, with no payment collected.
-- **Core rule:** Stock must never fall below zero.
+- Build a complete vertical slice across frontend, backend, and database.
+- Prevent overselling when multiple users purchase simultaneously.
+- Give users clear feedback during loading, success, sold-out, and error states.
+- Verify stock consistency and race-condition handling through concurrency tests.
+- Establish CI/CD and deploy the application on AWS.
 
-## Objectives
-
-- Build a complete application across frontend, backend, and database.
-- Prevent overselling under concurrent purchase requests.
-- Provide clear loading, success, sold-out, and error feedback.
-- Check stock consistency and race conditions through concurrency tests.
-- Use CI/CD tooling and deploy the application on AWS.
 
 ## The Scenario
 
@@ -22,58 +17,48 @@ A limited-edition sneaker launches with **100 pairs available**. Multiple users 
 
 Each new successful purchase consumes one pair in the selected size and returns a purchase reference. A size may sell out while other sizes remain available. Once all stock is sold, new purchase attempts receive a sold-out response.
 
-Purchases are simulated and open to guests. One pair per request does not mean one pair per person: a guest can make separate purchases.
+- **Initial inventory:** 100 pairs across ten UK sizes.
+- **Purchase:** One pair per request, with no payment collected. One pair per request does not mean one pair per person: a guest can make separate purchases.
+- **Core rule:** Inventory must never fall below zero. No overselling.
+
 
 ## Technology Stack
 
 | Layer | Technology |
 |---|---|
 | Frontend | React, TypeScript, Vite, Tailwind CSS |
-| Backend | Java 17, Spring Boot, Spring Security |
-| Database access | Spring JDBC (`JdbcClient`) |
+| Backend | Java, Spring Boot, Spring Security |
 | Database and migrations | PostgreSQL 17, Flyway |
-| Testing | JUnit with PostgreSQL, Vitest |
+| Testing | JUnit |
 | CI and code analysis | GitHub Actions, SonarQube Cloud |
 | Containers | Docker, Docker Compose, Nginx |
-| Hosting and image registry | AWS EC2, Amazon ECR |
-
-## Project Status
-
-| Area | Status |
-|---|---|
-| Frontend and API | Core functionality implemented |
-| Database | Schema, stock constraints, and initial data implemented |
-| Automated tests | Backend integration/concurrency and frontend purchase-hook tests implemented |
-| CI | GitHub Actions checks and Docker builds configured |
-| Image release | Manual GitHub Actions workflow publishes images to ECR |
-| Production deployment | Manually deployed on EC2; Nginx blue-green switching exercised |
-
-The current deployment uses HTTP. HTTPS and further operational improvements remain follow-up work.
+| Production Hosting | AWS EC2, Amazon ECR |
 
 ## Frontend
 
-### Single Product Page
+### Product Page
 
-- Product name, image, description, and available sizes.
-- Total pairs remaining and sold-out sizes.
+A single sneaker product page displaying:
+
+- Product name and details.
+- Items remaining.
 - A **Buy Now** button.
-- Purchase confirmation with the selected size and reference ID.
-- Clear feedback for loading, unavailable stock, and request failures.
+- Purchase confirmation with a reference.
+- Clear feedback for unavailable stock and request failures.
 
-### User Experience
+### Purchase Experience
 
-| State | Behavior |
+| State | Expected behavior |
 |---|---|
-| Loading inventory | Show a spinner while fetching availability. |
-| Ready | Allow an available size to be selected before enabling Buy Now. |
-| Purchasing | Disable repeated submissions and show progress. |
-| Success | Display the purchase reference, clear the selection, and refresh inventory. |
-| Selected size sold out | Explain the result, refresh inventory, and allow another available size. |
-| All sizes sold out | Display Sold out and disable new purchases. |
-| Inventory error | Show an error and an option to retry loading inventory. |
-| Uncertain purchase outcome | Keep the original key and request; use the main button to retry the same attempt. |
+| Loading inventory | Show a loading indicator while fetching availability. |
+| Ready | Display remaining stock and allow a purchase attempt. |
+| Purchasing | Disable repeated clicks and show progress. |
+| Success | Display a confirmed purchase and its reference. |
+| Sold out | Display a sold-out message and disable purchasing. |
+| Error or uncertain outcome | Explain the issue and provide a safe recovery path. |
 
-Displayed stock is the latest fetched snapshot, not a reservation. Pending attempts and confirmations are held in memory and are lost if the page is refreshed.
+The displayed stock represents the latest fetched availability. A purchase is confirmed only after the backend successfully commits it.
+
 
 ## Backend REST API
 
@@ -87,6 +72,10 @@ The API prefix is configured using `api.base-path=/api/v1`.
 Purchases require an `Idempotency-Key` UUID header and a JSON body containing `productId`, `size`, and `quantity: 1`. Repeating the same key and payload returns the recorded result without consuming another pair. Reusing the key with a different payload returns a conflict.
 
 ## Architecture
+
+1.Architecture Diagram: A simple flowchart or diagram showing how the client, server, and  data store interact. 
+2.​Concurrency Strategy: Explain how your backend ensures that two users clicking "Buy" at the exact same millisecond does not result in Inventory: -1. 
+3.​Scalability: (Theoretical) If traffic spiked to 1 million users, what one specific change would you make to your architecture to handle the load?
 
 ```mermaid
 flowchart LR
@@ -113,35 +102,8 @@ A waiting room with controlled admission is a proposed approach for a much large
 
 | Document | Contents |
 |---|---|
-| [System Design](docs/system-design.md) | Architecture, concurrency strategy, API contracts, data model, scalability, and technical decisions. |
 | [Setup](docs/setup.md) | Prerequisites, environment configuration, and local run instructions. |
-| [User Personas](docs/user-personas.md) | Intended users, their goals, needs, and frustrations. |
+| [System Design](docs/system-design.md) | Architecture, concurrency strategy, API contracts, data model, scalability, and technical decisions. |
 | [User Experience](docs/user-experience.md) | Purchase journeys, interface states, accessibility, and error recovery. |
+| [deployment.md](docs/deployment.md) | GitHub Actions, ECR image releases, EC2 deployment and Nginx blue-green switching. |
 
-These documents will be added during the planning stage.
-
-## Validation Plan
-
-The application will be checked against the following scenarios:
-
-- With 100 pairs available, concurrent purchase attempts produce no more than 100 confirmed purchases.
-- With one pair remaining, 10 concurrent purchase attempts produce exactly one successful purchase.
-- Inventory never becomes negative.
-- Retrying the same purchase attempt does not create duplicate purchases.
-- A failed transaction leaves inventory and purchase records consistent.
-- The frontend communicates slow responses, sold-out results, and failures clearly.
-
-## Running Locally
-
-The application has not been implemented yet. Verified backend and frontend run commands will be added to [the setup guide](docs/setup.md) when the projects are initialized.
-
-## CI/CD and Deployment
-
-The planned delivery workflow includes:
-
-1. Automated frontend and backend checks on pull requests.
-2. Build verification and concurrency tests.
-3. Production configuration and secret management.
-4. Deployment health checks, monitoring, and a documented rollback process.
-
-Hosting and deployment details will be selected during system design.
