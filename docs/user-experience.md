@@ -70,3 +70,6 @@ stateDiagram-v2
 - **Stock is not live:** availability refreshes on page load and after a resolved purchase, without continuous updates. Selecting a size does not reserve stock.
 - **Manual recovery:** purchase retries are user-triggered. There is no frontend request timeout, so a stalled request can leave the processing indicator visible.
 
+## Image Credits
+
+Sneaker imagery is credited to [Salomon](https://www.salomon.com/). Used in this project for learning and demonstration purposes.

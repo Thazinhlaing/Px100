@@ -107,3 +107,4 @@ A waiting room with controlled admission is a proposed approach for a much large
 | [User Experience](docs/user-experience.md) | Purchase journeys, interface states, accessibility, and error recovery. |
 | [deployment.md](docs/deployment.md) | GitHub Actions, ECR image releases, EC2 deployment and Nginx blue-green switching. |
 
+
